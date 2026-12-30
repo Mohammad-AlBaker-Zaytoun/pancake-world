@@ -5,9 +5,10 @@ module.exports = {
     ignoreDuringBuilds: true
   },
   experimental: {
-    // The preview image reads its font from disk, so the file has to ship with the function.
+    // The preview images read their font from disk, so the file has to ship with their functions.
+    // Next.js matches this key anywhere in the route, so it covers every opengraph-image route.
     outputFileTracingIncludes: {
-      '/products/[collection]/opengraph-image': ['./fonts/Inter-Bold.ttf']
+      '/opengraph-image': ['./fonts/Inter-Bold.ttf']
     }
   },
   images: {
