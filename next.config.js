@@ -4,6 +4,12 @@ module.exports = {
     // Disabling on production builds because we're running checks on PRs via GitHub Actions.
     ignoreDuringBuilds: true
   },
+  experimental: {
+    // The preview image reads its font from disk, so the file has to ship with the function.
+    outputFileTracingIncludes: {
+      '/products/[collection]/opengraph-image': ['./fonts/Inter-Bold.ttf']
+    }
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
