@@ -1,0 +1,538 @@
+/* The drawn table and everything that lies on it. The drawing moves by --cx and --cy, and so do these. */
+
+.js,
+.js body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.js .stage {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.stage {
+  --cx: 0px;
+  --cy: 0px;
+  /* the tray at the edge of the table; the same sum as trayAtRest in table/screen.ts */
+  --tray-s: 0.88;
+  --tray-x: calc(100vw - 196px);
+  --tray-y: calc(max(var(--h) - 132.8px, min(984px * var(--s) + 48px, var(--h) - 36px)) + 118.8px);
+}
+
+.tall .stage {
+  --tray-s: 0.52;
+  --tray-x: calc(100vw - 112px);
+  --tray-y: calc(var(--h) + 18px);
+}
+
+.table {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+[data-ready='true'] > .table {
+  opacity: 1;
+}
+
+.table.over {
+  cursor: pointer;
+}
+
+.table.drag {
+  cursor: grabbing;
+}
+
+/* A small ready-made picture of the table, on screen before the real drawing is done. */
+.first-look {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.first-table {
+  width: calc(2100px * var(--s));
+  height: calc(1240px * var(--s));
+  background: url('/table/wide.webp') 0 0 / 100% 100%;
+}
+
+@media (orientation: portrait) {
+  .first-table {
+    width: calc(700px * var(--s));
+    height: calc(1530px * var(--s));
+    background-image: url('/table/tall.webp');
+  }
+}
+
+[data-mode='plate'] > .first-look::after,
+[data-mode='tray'] > .first-look::after,
+[data-mode='note'] > .first-look::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(190 224 238 / 0.68);
+}
+
+[data-ready='true'] > .first-look {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+
+/* The plate a page opens with, where closeUp in table/screen.ts puts it. */
+.first-plate {
+  --room: calc(100vw - 446px);
+  --r: min(43.5vh, 0.375 * var(--room));
+  --px: calc(0.43 * var(--room));
+  --py: calc(var(--h) * 0.5);
+  position: fixed;
+  left: calc(var(--px) - var(--r) * 1.07);
+  top: calc(var(--py) - var(--r) * 1.07);
+  width: calc(var(--r) * 2.14);
+  height: auto;
+  filter: drop-shadow(26px 34px 0 rgb(39 64 124 / 0.22));
+  pointer-events: none;
+}
+
+.tall .first-plate {
+  --room: calc(var(--h) - var(--slip));
+  --r: min(43vw, 0.485 * (var(--room) - 26px), 330px);
+  --px: min(50vw, var(--r) + 24px);
+  --py: calc(var(--room) / 2 + 3px);
+}
+
+/* still there for a screen reader: the drawn plate has no words */
+[data-ready='true'] > .first-plate {
+  opacity: 0;
+  transition: opacity 0s 0.3s;
+}
+
+.steam,
+.sign,
+.js .menu {
+  position: fixed;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.steam {
+  width: 120px;
+  height: 180px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.75;
+  pointer-events: none;
+  transform: translate(calc(1418px * var(--s) - var(--cx)), calc(390px * var(--s) - var(--cy)))
+    scale(var(--s));
+}
+
+.tall .steam {
+  transform: translate(calc(590px * var(--s) - var(--cx)), calc(46px * var(--s) - var(--cy))) scale(var(--s));
+}
+
+.steam path {
+  opacity: 0.7;
+  animation: rise 5s ease-in-out infinite;
+}
+
+.steam path + path {
+  animation-delay: -2.5s;
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+}
+
+.sign {
+  display: none;
+}
+
+.tall .sign {
+  display: block;
+  width: 620px;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(calc(40px * var(--s) - var(--cx)), calc(34px * var(--s) - var(--cy))) scale(var(--s));
+}
+
+.tall .sign .mark {
+  font-size: 112px;
+  color: var(--deep-red);
+}
+
+.sign .concept {
+  font-size: 28px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.plates a {
+  --r: calc(192px * var(--s));
+  position: fixed;
+  left: calc(var(--x) * var(--s) - var(--cx) - var(--r));
+  top: calc(var(--y) * var(--s) - var(--cy) - var(--r));
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+/* once the table is drawn, hands on the canvas do the work of the mouse */
+[data-ready='true'] > .plates a {
+  pointer-events: none;
+}
+
+.tall .plates a {
+  --r: calc(153px * var(--s));
+}
+
+/* the same spots as in table/layout.ts */
+.plates a:nth-child(1) {
+  --x: 776px;
+  --y: 292px;
+}
+.plates a:nth-child(2) {
+  --x: 1256px;
+  --y: 256px;
+}
+.plates a:nth-child(3) {
+  --x: 1742px;
+  --y: 296px;
+}
+.plates a:nth-child(4) {
+  --x: 738px;
+  --y: 826px;
+}
+.plates a:nth-child(5) {
+  --x: 1222px;
+  --y: 828px;
+}
+.plates a:nth-child(6) {
+  --x: 1700px;
+  --y: 792px;
+}
+.tall .plates a:nth-child(1) {
+  --x: 180px;
+  --y: 494px;
+}
+.tall .plates a:nth-child(2) {
+  --x: 522px;
+  --y: 480px;
+}
+.tall .plates a:nth-child(3) {
+  --x: 176px;
+  --y: 832px;
+}
+.tall .plates a:nth-child(4) {
+  --x: 526px;
+  --y: 826px;
+}
+.tall .plates a:nth-child(5) {
+  --x: 180px;
+  --y: 1172px;
+}
+.tall .plates a:nth-child(6) {
+  --x: 522px;
+  --y: 1168px;
+}
+
+.plates a:focus-visible {
+  outline-width: 6px;
+  border-radius: 50%;
+}
+
+.label {
+  position: absolute;
+  left: 50%;
+  bottom: -3%;
+  translate: -50% 0;
+  white-space: nowrap;
+  rotate: -2deg;
+}
+
+.plates a:nth-child(even) .label {
+  rotate: 1.6deg;
+}
+
+.label b {
+  color: var(--red);
+  margin-left: 7px;
+}
+
+.covered .label {
+  background: #dcebf2;
+}
+
+.no-label .label {
+  opacity: 0;
+}
+
+.card-link {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: calc(270px * var(--s));
+  height: calc(150px * var(--s));
+  transform: translate(calc(1081px * var(--s) - var(--cx)), calc(1065px * var(--s) - var(--cy)))
+    rotate(-0.05rad);
+  border-radius: 6px;
+}
+
+.card-link span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0 0 10px 14px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.15;
+  width: 62%;
+}
+
+.tall .card-link {
+  display: none;
+}
+
+.tray-button {
+  position: fixed;
+  left: calc(var(--tray-x) - 200px * var(--tray-s));
+  top: calc(var(--tray-y) - 135px * var(--tray-s));
+  width: calc(400px * var(--tray-s));
+  height: calc(270px * var(--tray-s));
+  border-radius: 24px;
+  text-decoration: none;
+}
+
+.tray-button::before {
+  content: '';
+  position: absolute;
+  inset: -3.7% -2.5%;
+  background: url('/table/tray.webp') center / 100% 100%;
+  rotate: -0.05rad;
+}
+
+[data-ready='true'] > .tray-button::before {
+  display: none;
+}
+
+.tray-button .tag {
+  position: absolute;
+  right: 14px;
+  top: -30px;
+  white-space: nowrap;
+  font-size: 17px;
+  padding: 7px 14px 5px;
+}
+
+.tray-button[data-full='true'] .tag {
+  background: var(--gold);
+}
+
+.tall .tray-button .tag {
+  font-size: 16px;
+  right: 4px;
+}
+
+/* a short screen has no room above the tray: the note lies on its edge, so that it hides less of the plate */
+.short .tray-button .tag {
+  top: 4px;
+  font-size: 14px;
+  padding: 3px 11px 2px;
+}
+
+.menu-button {
+  position: fixed;
+  left: 16px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  min-height: 48px;
+  padding: 0 15px;
+  white-space: nowrap;
+}
+
+.jug {
+  position: fixed;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
+  display: none;
+}
+
+[data-ready='true'][data-mode='plate'] > .jug {
+  display: block;
+}
+
+.jug:active {
+  cursor: grabbing;
+}
+
+.hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 180px;
+  font:
+    400 27px/1.05 var(--font-sign),
+    cursive;
+  color: var(--deep-red);
+  text-align: center;
+  /* a closed light edge, because the words can lie on dark chocolate */
+  text-shadow:
+    2px 0 #dff0f8,
+    -2px 0 #dff0f8,
+    0 2px #dff0f8,
+    0 -2px #dff0f8,
+    1.5px 1.5px #dff0f8,
+    -1.5px 1.5px #dff0f8,
+    1.5px -1.5px #dff0f8,
+    -1.5px -1.5px #dff0f8,
+    0 0 5px #dff0f8,
+    0 0 5px #dff0f8;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+[data-ready='true'] > .hint.on {
+  opacity: 1;
+}
+
+.toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 8px 14px 9px;
+  padding: 4px 18px;
+  min-height: 46px;
+  font-weight: 600;
+  box-shadow: 3px 5px 0 #27407c4d;
+  transition:
+    transform 0.3s,
+    visibility 0.3s;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+
+.toast.off {
+  transform: translateY(-90px);
+  visibility: hidden;
+}
+
+.no-script {
+  max-width: 460px;
+  margin: auto;
+}
+
+.toast button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.tiny .label {
+  font-size: 11px;
+  padding: 2px 6px 1px;
+}
+
+.tiny .card-link span {
+  font-size: 11px;
+  padding: 0 0 4px 8px;
+}
+
+.tall .label {
+  font-size: 13.5px;
+  padding: 3px 8px 2px;
+}
+
+.tall.tiny .label {
+  font-size: 11.5px;
+  padding: 3px 6px 2px;
+}
+
+.tall.tiny .label b {
+  margin-left: 4px;
+}
+
+/* what steps back while you work on one thing */
+.menu,
+.sign,
+.plates,
+.card-link,
+.tray-button,
+.menu-button,
+.steam {
+  transition: opacity 0.3s;
+}
+
+.js
+  .stage:not([data-mode='table'], [data-mode='menu'])
+  > :is(.menu, .sign, .plates, .card-link, .tray-button, .menu-button, .steam) {
+  opacity: 0;
+  visibility: hidden;
+  /* only on the way out: what comes back can take the focus at once */
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+
+/* The boot script did not run: the page is then a plain menu on paper. */
+html:not(.js)
+  :is(
+    .first-look,
+    .table,
+    .sign,
+    .plates,
+    .card-link,
+    .steam,
+    .jug,
+    .hint,
+    .toast,
+    .menu-button,
+    .tray-button,
+    .needs-js
+  ) {
+  display: none;
+}
+
+html:not(.js) .stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 12px;
+}
+
+html:not(.js) .first-plate {
+  position: static;
+  width: min(420px, 80%);
+  margin: auto;
+}
+
+html:not(.js) :is(.first-plate, .slip) {
+  order: -1;
+}

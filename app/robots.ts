@@ -1,15 +1,9 @@
-const baseUrl = process.env.NEXT_PUBLIC_VERCEL_URL
-  ? `https://pancake-world.vercel.app`
-  : 'http://localhost:3000';
+import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
 
-export default function robots() {
+export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      {
-        userAgent: '*'
-      }
-    ],
-    sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl
+    rules: { userAgent: '*', allow: '/', disallow: '/api/' },
+    sitemap: `${SITE_URL}/sitemap.xml`
   };
 }

@@ -1,3 +1,5 @@
-.vercel
 .next
-pnpm-lock.yaml
+package-lock.json
+next-env.d.ts
+public
+license.md

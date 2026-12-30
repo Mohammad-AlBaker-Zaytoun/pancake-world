@@ -1,86 +1,49 @@
-import clsx from 'clsx';
-
-import Providers from 'components/layout/context-providers';
-import Footer from 'components/layout/footer';
-import MobileMenu from 'components/layout/mobile-menu';
-import { getMenu } from 'lib/menu';
-import { Gochi_Hand, Jost } from 'next/font/google';
-import Link from 'next/link';
-import MainLogo from 'public/logo/logo';
-import { ReactNode, Suspense } from 'react';
+import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
+import type { ReactNode } from 'react';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
+import { setScale, TABLE_SIZES } from '@/table/screen';
 import './globals.css';
 
-// Local ensureStartsWith function
-function ensureStartsWith(value: string, prefix: string): string {
-  return value.startsWith(prefix) ? value : `${prefix}${value}`;
-}
-
-const jost = Jost({ subsets: ['latin'], variable: '--main-font' });
-const gochiHand = Gochi_Hand({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-gochi-hand'
+const sign = localFont({
+  src: '../components/fonts/DarumadropOne.woff2',
+  variable: '--font-sign',
+  weight: '400'
+});
+const hand = localFont({
+  src: '../components/fonts/ShantellSans.woff2',
+  variable: '--font-hand',
+  weight: '300 800'
 });
 
-const { TWITTER_CREATOR, TWITTER_SITE, SITE_NAME } = process.env;
-const baseUrl = process.env.NEXT_PUBLIC_VERCEL_URL
-  ? `https://pancake-world.vercel.app`
-  : 'http://localhost:3000';
-const twitterCreator = TWITTER_CREATOR ? ensureStartsWith(TWITTER_CREATOR, '@') : undefined;
-const twitterSite = TWITTER_SITE ? ensureStartsWith(TWITTER_SITE, 'https://') : undefined;
+const title = `${SITE_NAME}, a hand-drawn breakfast table`;
+const description =
+  'Pull a plate of pancakes close, pour the syrup yourself and put it on your tray. A demo shop: nothing is sent and nothing is charged.';
 
-export const metadata = {
-  metadataBase: new URL(baseUrl),
-  title: {
-    default: SITE_NAME!,
-    template: `%s | ${SITE_NAME}`
-  },
-  robots: {
-    follow: true,
-    index: true
-  },
-  ...(twitterCreator &&
-    twitterSite && {
-      twitter: {
-        card: 'summary_large_image',
-        creator: twitterCreator,
-        site: twitterSite
-      }
-    })
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: title, template: `%s | ${SITE_NAME}` },
+  description,
+  openGraph: { type: 'website', siteName: SITE_NAME, title, description, images: ['/share/table.jpg'] },
+  twitter: { card: 'summary_large_image' }
 };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const menu = await getMenu();
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#a5d0e4'
+};
 
+/** Runs before the first paint, so labels and links are in place before the rest of the code arrives. */
+const boot = `(${setScale})(document.documentElement, ${JSON.stringify(TABLE_SIZES)})`;
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${jost.className} ${gochiHand.variable}`}>
-      <head>
-        <meta name="color-scheme" content="light only" />
-      </head>
-      <body className="leading-[2em] text-black dark:bg-white">
-        <Providers>
-          {/* Added padding classes to handle spacing for both mobile and desktop */}
-          <main className="pt-44 lg:pt-0">
-            <div className="fixed right-0 top-0 z-50 flex w-full justify-end lg:w-auto">
-              <div className="hidden pr-16 pt-16 lg:inline-block">{/* <Cart /> */}</div>
-              <div className="flex w-full items-center justify-between bg-light-pink lg:hidden">
-                <Link href="/">
-                  <MainLogo
-                    width="10px"
-                    height="5px"
-                    aria-label="Logo"
-                    className={clsx('max-w-[1rem]')}
-                  />
-                </Link>
-                <Suspense fallback={null}>
-                  <MobileMenu menu={menu} />
-                </Suspense>
-              </div>
-            </div>
-            {children}
-          </main>
-          <Footer />
-        </Providers>
+    <html lang="en" className={`${sign.variable} ${hand.variable}`} suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: boot }} />
+        {children}
       </body>
     </html>
   );
