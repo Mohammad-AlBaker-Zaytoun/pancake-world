@@ -4,6 +4,13 @@ module.exports = {
     // Disabling on production builds because we're running checks on PRs via GitHub Actions.
     ignoreDuringBuilds: true
   },
+  experimental: {
+    // The preview images read their font from disk, so the file has to ship with their functions.
+    // Next.js matches this key anywhere in the route, so it covers every opengraph-image route.
+    outputFileTracingIncludes: {
+      '/opengraph-image': ['./fonts/Inter-Bold.ttf']
+    }
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
