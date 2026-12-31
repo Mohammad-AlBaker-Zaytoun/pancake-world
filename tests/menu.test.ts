@@ -64,5 +64,5 @@ describe('menu address', () => {
 it('lists every dish and no redirected address in the sitemap', () => {
   const urls = sitemap().map((entry) => entry.url);
   expect(urls).toHaveLength(DISHES.length + 2);
-  expect(urls).toContain('https://pancake-world.vercel.app/product/normal-pancake');
+  expect(urls).toContain('https://pancake.zaytounsolutions.com/product/normal-pancake');
 });

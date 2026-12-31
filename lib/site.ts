@@ -1,4 +1,4 @@
-export const SITE_URL = 'https://pancake-world.vercel.app';
+export const SITE_URL = 'https://pancake.zaytounsolutions.com';
 export const SITE_NAME = 'Pancake Paradise';
 
 /** Text and contact details copied from the previous version of the site. */

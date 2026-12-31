@@ -2,7 +2,7 @@
 
 A hand-drawn breakfast table you can order from. Pull a plate close, pour the syrup yourself, put the plate on a tray and order.
 
-Live: <https://pancake-world.vercel.app>
+Live: <https://pancake.zaytounsolutions.com>
 
 **This is a demo shop.** Normal Pancake at $2.99 is the item the site has always listed. The other five plates, their prices and their ingredients are samples. An order gets a demo ticket number: nothing is stored, sent or charged.
 
